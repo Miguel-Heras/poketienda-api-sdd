@@ -1,0 +1,76 @@
+require('dotenv').config();
+
+const express = require('express');
+const cors = require('cors');
+const mongoose = require('mongoose');
+const conectarDB = require('./config/db');
+const errorMiddleware = require('./middlewares/errorMiddleware');
+const authRoutes = require('./routes/authRoutes');
+const categoriaRoutes = require('./routes/categoriaRoutes');
+const productoRoutes = require('./routes/productoRoutes');
+
+const app = express();
+
+app.use(cors());
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: true }));
+
+let dbEstado = 'desconectado';
+let dbTipo = 'desconocido';
+
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    servicio: 'PokéTienda API SDD',
+    dbEstado,
+    dbTipo,
+    timestamp: new Date().toISOString()
+  });
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/categorias', categoriaRoutes);
+app.use('/api/productos', productoRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({
+    exito: false,
+    mensaje: `Ruta no encontrada: [${req.method}] ${req.originalUrl}`
+  });
+});
+
+app.use(errorMiddleware);
+
+async function iniciarServidor() {
+  try {
+    await conectarDB();
+
+    dbEstado = 'conectado';
+    dbTipo = process.env.MONGO_URI?.includes('mongodb+srv') ? 'MongoDB Atlas' : 'Local';
+
+    const PORT = process.env.PORT || 8080;
+    const server = app.listen(PORT, () => {
+      console.log(`[Servidor] Escuchando en puerto ${PORT}`);
+      console.log(`[Servidor] Health check: http://localhost:${PORT}/api/health`);
+    });
+
+    const shutdown = async (signal) => {
+      console.log(`\n[Servidor] Recibida señal ${signal}. Cerrando...`);
+      server.close(async () => {
+        await mongoose.connection.close();
+        console.log('[Servidor] Conexión a MongoDB cerrada');
+        process.exit(0);
+      });
+    };
+
+    process.on('SIGINT', () => shutdown('SIGINT'));
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+  } catch (error) {
+    console.error('[Servidor] Error al iniciar:', error.message);
+    process.exit(1);
+  }
+}
+
+iniciarServidor();
+
+module.exports = app;
