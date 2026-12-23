@@ -11,6 +11,12 @@ const productoRoutes = require('./routes/productoRoutes');
 
 const app = express();
 
+// Detrás de un proxy (como en la nube), permite conocer la IP real de cada cliente para limitar el login.
+// Sin proxy no debe definirse: cualquiera podría falsificar su IP con la cabecera X-Forwarded-For
+if (process.env.TRUST_PROXY) {
+  app.set('trust proxy', Number(process.env.TRUST_PROXY));
+}
+
 app.use(cors());
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true }));
