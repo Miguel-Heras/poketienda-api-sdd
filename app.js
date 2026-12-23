@@ -41,8 +41,18 @@ app.use((req, res) => {
 
 app.use(errorMiddleware);
 
+const LONGITUD_MINIMA_SECRETO = 32;
+
+function validarConfiguracion() {
+  const secreto = process.env.JWT_SECRET;
+  if (!secreto || secreto.length < LONGITUD_MINIMA_SECRETO) {
+    throw new Error(`JWT_SECRET debe estar definida y tener al menos ${LONGITUD_MINIMA_SECRETO} caracteres`);
+  }
+}
+
 async function iniciarServidor() {
   try {
+    validarConfiguracion();
     await conectarDB();
 
     dbEstado = 'conectado';

@@ -4,7 +4,6 @@ const CategoriaSchema = new mongoose.Schema({
   nombre: {
     type: String,
     required: true,
-    unique: true,
     trim: true
   },
   descripcion: {
@@ -25,4 +24,18 @@ const CategoriaSchema = new mongoose.Schema({
   timestamps: true
 });
 
-module.exports = mongoose.model('Categoria', CategoriaSchema);
+// Nombre único sin distinguir mayúsculas de minúsculas ("Uno" y "uno" son la misma categoría)
+CategoriaSchema.index(
+  { nombre: 1 },
+  { unique: true, name: 'nombre_unico_sin_mayusculas', collation: { locale: 'es', strength: 2 } }
+);
+
+const Categoria = mongoose.model('Categoria', CategoriaSchema);
+
+Categoria.on('index', (error) => {
+  if (error) {
+    console.error('[MongoDB] No se pudo crear el índice de categorías. Revisa si hay nombres repetidos:', error.message);
+  }
+});
+
+module.exports = Categoria;
