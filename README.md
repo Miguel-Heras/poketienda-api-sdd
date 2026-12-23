@@ -44,7 +44,7 @@ Para comprobar que funciona, abre http://localhost:8080/api/health.
 | `JWT_SECRET` | Sí | Secreto para firmar los tokens, de al menos 32 caracteres |
 | `POKEAPI_BASE_URL` | Sí | `https://pokeapi.co/api/v2/pokemon` |
 | `PORT` | No | Puerto de la API (por defecto, 8080) |
-| `TRUST_PROXY` | Solo en la nube | Cuántos proxies hay delante de la API, normalmente `1`. Sin ella, el límite de intentos de login se comparte entre todos los usuarios. En local no se define |
+| `TRUST_PROXY` | Solo en la nube | Cuántos proxies hay delante de la API; en Railway, `2`. Con un valor menor al real o sin ella, el límite de intentos de login se comparte entre varios usuarios. En local no se define |
 
 Sin `MONGO_URI` o `JWT_SECRET`, la API no arranca e indica el motivo en la consola.
 
