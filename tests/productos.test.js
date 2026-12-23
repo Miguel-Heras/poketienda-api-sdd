@@ -66,6 +66,21 @@ describe('Productos', () => {
     assert.ok(new Date(producto.fechaCreacion).getFullYear() > 2000);
   });
 
+  test('la descripción es opcional y se puede agregar, cambiar y vaciar', async () => {
+    assert.equal(producto.descripcion, undefined);
+    assert.equal((await actualizar({ descripcion: '  Suave y original  ' })).datos.producto.descripcion, 'Suave y original');
+    assert.equal((await actualizar({ stock: 5 })).datos.producto.descripcion, 'Suave y original');
+    assert.equal((await actualizar({ descripcion: '' })).datos.producto.descripcion, '');
+    assert.equal((await actualizar({ descripcion: { $set: 'x' } })).estado, 400);
+  });
+
+  test('guarda la descripción al crear', async () => {
+    const { datos } = await crear({ descripcion: 'De 30 cm' });
+    assert.equal(datos.producto.descripcion, 'De 30 cm');
+    assert.equal((await api.pedir('GET', `/productos/obtenerUno/${datos.producto._id}`)).datos.producto.descripcion, 'De 30 cm');
+    await api.pedir('DELETE', `/productos/eliminar/${datos.producto._id}`, { token: admin });
+  });
+
   test('al actualizar ignora operadores de MongoDB y campos internos', async () => {
     await actualizar({
       $inc: { stock: -100 },

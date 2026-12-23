@@ -6,6 +6,10 @@ const ProductoSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  descripcion: {
+    type: String,
+    trim: true
+  },
   pokemonEspecie: {
     type: String,
     required: true,

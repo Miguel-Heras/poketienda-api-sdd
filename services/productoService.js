@@ -3,7 +3,7 @@ const Categoria = require('../models/Categoria');
 const { consultarEspeciePokemon } = require('./pokeApiService');
 const seleccionarCampos = require('../utils/seleccionarCampos');
 
-const CAMPOS_EDITABLES = ['nombre', 'pokemonEspecie', 'categoriaId', 'ubicacion', 'precio', 'stock'];
+const CAMPOS_EDITABLES = ['nombre', 'descripcion', 'pokemonEspecie', 'categoriaId', 'ubicacion', 'precio', 'stock'];
 
 async function validarCategoriaDisponible(categoriaId) {
   const categoria = await Categoria.findById(categoriaId);
