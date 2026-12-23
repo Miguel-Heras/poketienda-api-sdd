@@ -10,7 +10,7 @@ function errorMiddleware(err, req, res, next) {
     const campo = Object.keys(err.keyValue)[0];
     return res.status(400).json({
       exito: false,
-      mensaje: `El campo '${campo}' ya existe: ${err.keyValue[campo]}`
+      mensaje: `Ya existe un registro con el mismo valor en el campo '${campo}'`
     });
   }
 
@@ -30,7 +30,15 @@ function errorMiddleware(err, req, res, next) {
   }
 
   const statusCode = err.statusCode || 500;
-  const mensaje = err.message || 'Error interno del servidor';
+
+  // Los errores 5xx se registran en el servidor. El cliente solo ve su mensaje si se marcó con 'expose'
+  if (statusCode >= 500) {
+    console.error(`[Error] ${req.method} ${req.originalUrl}:`, err.stack || err);
+    if (err.cause) {
+      console.error('[Error] Causa:', err.cause.code || '', err.cause.message);
+    }
+  }
+  const mensaje = statusCode >= 500 && !err.expose ? 'Error interno del servidor' : err.message;
 
   res.status(statusCode).json({
     exito: false,

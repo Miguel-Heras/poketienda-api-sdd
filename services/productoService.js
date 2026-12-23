@@ -1,25 +1,34 @@
 const Producto = require('../models/Producto');
 const Categoria = require('../models/Categoria');
 const { consultarEspeciePokemon } = require('./pokeApiService');
+const seleccionarCampos = require('../utils/seleccionarCampos');
 
-async function crearProducto(datos) {
-  const categoria = await Categoria.findById(datos.categoriaId);
+const CAMPOS_EDITABLES = ['nombre', 'pokemonEspecie', 'categoriaId', 'ubicacion', 'precio', 'stock'];
+
+async function validarCategoriaDisponible(categoriaId) {
+  const categoria = await Categoria.findById(categoriaId);
   if (!categoria) {
     const error = new Error('La categoría especificada no existe');
     error.statusCode = 400;
     throw error;
   }
+  if (!categoria.activo) {
+    const error = new Error('La categoría especificada está inactiva');
+    error.statusCode = 400;
+    throw error;
+  }
+}
 
-  const datosExternos = await consultarEspeciePokemon(datos.pokemonEspecie);
+async function crearProducto(datos) {
+  const campos = seleccionarCampos(datos, CAMPOS_EDITABLES);
 
-  const producto = new Producto({
-    ...datos,
-    datosExternos
-  });
+  await validarCategoriaDisponible(campos.categoriaId);
+  const datosExternos = await consultarEspeciePokemon(campos.pokemonEspecie);
 
+  const producto = new Producto({ ...campos, datosExternos });
   await producto.save();
 
-  return await Producto.findById(producto._id).populate('categoriaId', 'nombre codigoPasillo');
+  return await producto.populate('categoriaId', 'nombre codigoPasillo');
 }
 
 async function obtenerTodos() {
@@ -39,34 +48,27 @@ async function obtenerPorId(id) {
 }
 
 async function actualizarProducto(id, datos) {
-  const productoActual = await Producto.findById(id);
-  if (!productoActual) {
+  const producto = await Producto.findById(id);
+  if (!producto) {
     const error = new Error('Producto no encontrado');
     error.statusCode = 404;
     throw error;
   }
 
-  if (datos.categoriaId && datos.categoriaId !== productoActual.categoriaId.toString()) {
-    const categoria = await Categoria.findById(datos.categoriaId);
-    if (!categoria) {
-      const error = new Error('La categoría especificada no existe');
-      error.statusCode = 400;
-      throw error;
-    }
+  const cambios = seleccionarCampos(datos, CAMPOS_EDITABLES);
+
+  if ('categoriaId' in cambios && String(cambios.categoriaId) !== String(producto.categoriaId)) {
+    await validarCategoriaDisponible(cambios.categoriaId);
   }
 
-  let datosExternos = productoActual.datosExternos;
-  if (datos.pokemonEspecie && datos.pokemonEspecie !== productoActual.pokemonEspecie) {
-    datosExternos = await consultarEspeciePokemon(datos.pokemonEspecie);
+  if ('pokemonEspecie' in cambios && cambios.pokemonEspecie !== producto.pokemonEspecie) {
+    cambios.datosExternos = await consultarEspeciePokemon(cambios.pokemonEspecie);
   }
 
-  const producto = await Producto.findByIdAndUpdate(
-    id,
-    { ...datos, datosExternos },
-    { new: true, runValidators: true }
-  ).populate('categoriaId', 'nombre codigoPasillo');
+  producto.set(cambios);
+  await producto.save();
 
-  return producto;
+  return await producto.populate('categoriaId', 'nombre codigoPasillo');
 }
 
 async function eliminarProducto(id) {

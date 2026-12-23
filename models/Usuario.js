@@ -21,7 +21,7 @@ const UsuarioSchema = new mongoose.Schema({
   rol: {
     type: String,
     enum: ['ADMIN', 'VENDEDOR'],
-    default: 'ADMIN'
+    default: 'VENDEDOR'
   },
   fechaRegistro: {
     type: Date,

@@ -1,10 +1,25 @@
 const axios = require('axios');
 
+const TIEMPO_MAXIMO_MS = 5000;
+
 async function consultarEspeciePokemon(nombreEspecie) {
-  const url = `${process.env.POKEAPI_BASE_URL}/${nombreEspecie.toLowerCase().trim()}`;
+  if (typeof nombreEspecie !== 'string' || !nombreEspecie.trim()) {
+    const error = new Error('El campo pokemonEspecie es requerido y debe ser texto');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const especie = nombreEspecie.toLowerCase().trim();
+  if (!/^[a-z0-9-]+$/.test(especie)) {
+    const error = new Error('El campo pokemonEspecie solo puede contener letras sin acento, números y guiones (ejemplo: mr-mime)');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const url = `${process.env.POKEAPI_BASE_URL}/${especie}`;
 
   try {
-    const response = await axios.get(url);
+    const response = await axios.get(url, { timeout: TIEMPO_MAXIMO_MS });
     const data = response.data;
 
     return {
@@ -18,7 +33,11 @@ async function consultarEspeciePokemon(nombreEspecie) {
       err.statusCode = 400;
       throw err;
     }
-    throw error;
+
+    const err = new Error('PokéAPI no está disponible en este momento. Intenta de nuevo más tarde', { cause: error });
+    err.statusCode = 503;
+    err.expose = true;
+    throw err;
   }
 }
 

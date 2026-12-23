@@ -1,7 +1,11 @@
 const Categoria = require('../models/Categoria');
+const Producto = require('../models/Producto');
+const seleccionarCampos = require('../utils/seleccionarCampos');
+
+const CAMPOS_EDITABLES = ['nombre', 'descripcion', 'codigoPasillo', 'activo'];
 
 async function crearCategoria(datos) {
-  const categoria = new Categoria(datos);
+  const categoria = new Categoria(seleccionarCampos(datos, CAMPOS_EDITABLES));
   await categoria.save();
   return categoria;
 }
@@ -21,26 +25,34 @@ async function obtenerCategoriaPorId(id) {
 }
 
 async function actualizarCategoria(id, datos) {
-  const categoria = await Categoria.findByIdAndUpdate(
-    id,
-    datos,
-    { new: true, runValidators: true }
-  );
+  const categoria = await Categoria.findById(id);
   if (!categoria) {
     const error = new Error('Categoría no encontrada');
     error.statusCode = 404;
     throw error;
   }
+
+  categoria.set(seleccionarCampos(datos, CAMPOS_EDITABLES));
+  await categoria.save();
   return categoria;
 }
 
 async function eliminarCategoria(id) {
-  const categoria = await Categoria.findByIdAndDelete(id);
+  const categoria = await Categoria.findById(id);
   if (!categoria) {
     const error = new Error('Categoría no encontrada');
     error.statusCode = 404;
     throw error;
   }
+
+  const tieneProductos = await Producto.exists({ categoriaId: id });
+  if (tieneProductos) {
+    const error = new Error('No se puede eliminar la categoría porque tiene productos asociados');
+    error.statusCode = 409;
+    throw error;
+  }
+
+  await categoria.deleteOne();
   return { mensaje: 'Categoría eliminada correctamente' };
 }
 

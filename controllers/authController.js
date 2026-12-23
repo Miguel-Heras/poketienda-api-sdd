@@ -21,6 +21,11 @@ async function login(req, res, next) {
       error.statusCode = 400;
       throw error;
     }
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      const error = new Error('Email y contraseña deben ser texto');
+      error.statusCode = 400;
+      throw error;
+    }
     const resultado = await loginUsuario(email, password);
     res.status(200).json({
       exito: true,
