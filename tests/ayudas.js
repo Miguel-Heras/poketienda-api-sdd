@@ -99,12 +99,13 @@ async function crearEntorno(nombre) {
     const { proceso, leerSalida } = lanzarProceso({ PORT: String(puerto), ...variables });
     const url = `http://127.0.0.1:${puerto}/api`;
 
-    async function pedir(metodo, ruta, { cuerpo, token } = {}) {
+    async function pedir(metodo, ruta, { cuerpo, token, ip } = {}) {
       const respuesta = await fetch(url + ruta, {
         method: metodo,
         headers: {
           'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` })
+          ...(token && { Authorization: `Bearer ${token}` }),
+          ...(ip && { 'X-Forwarded-For': ip })
         },
         body: cuerpo && JSON.stringify(cuerpo)
       });

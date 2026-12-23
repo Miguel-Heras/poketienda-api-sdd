@@ -44,6 +44,7 @@ Para comprobar que funciona, abre http://localhost:8080/api/health.
 | `JWT_SECRET` | Sí | Secreto para firmar los tokens, de al menos 32 caracteres |
 | `POKEAPI_BASE_URL` | Sí | `https://pokeapi.co/api/v2/pokemon` |
 | `PORT` | No | Puerto de la API (por defecto, 8080) |
+| `TRUST_PROXY` | Solo en la nube | Cuántos proxies hay delante de la API, normalmente `1`. Sin ella, el límite de intentos de login se comparte entre todos los usuarios. En local no se define |
 
 Sin `MONGO_URI` o `JWT_SECRET`, la API no arranca e indica el motivo en la consola.
 
@@ -160,6 +161,7 @@ El nombre no se puede repetir, sin distinguir mayúsculas de minúsculas. El cam
 ```json
 {
   "nombre": "Peluche de Pikachu",
+  "descripcion": "Peluche oficial de 30 cm",
   "pokemonEspecie": "pikachu",
   "categoriaId": "665f1d908a4b3d0012345679",
   "ubicacion": "Estante 3",
@@ -177,6 +179,7 @@ Respuesta:
   "producto": {
     "_id": "665f1e3a8a4b3d001234567a",
     "nombre": "Peluche de Pikachu",
+    "descripcion": "Peluche oficial de 30 cm",
     "pokemonEspecie": "pikachu",
     "categoriaId": {
       "_id": "665f1d908a4b3d0012345679",
@@ -197,6 +200,7 @@ Respuesta:
 }
 ```
 
+- `descripcion`: opcional. Si nunca se envió, no aparece en la respuesta.
 - `pokemonEspecie`: nombre usado en PokéAPI, solo con letras sin acento, números y guiones (por ejemplo, `mr-mime`).
 - `categoriaId`: debe ser una categoría existente y activa.
 - `precio`: mínimo 0.01.
